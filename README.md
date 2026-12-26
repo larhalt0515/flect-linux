@@ -1,35 +1,44 @@
-# Flect for Linux（仮称）
+# Flect for Linux
 
-右クリックだけでファイル変換・圧縮・サイズ変更などができるツール **Flect**（Windows Explorer 拡張）の、Linux ネイティブ再実装プロジェクト。
+Windowsで右クリックからファイル変換ができる[Flect](https://github.com/Ko7ayuki/Flect)を、Linuxでも使いたくて作った再実装です。本家のコードを移植したものではなく、機能の考え方を参考にPythonで新規に書いています。作者の方にはLinux版を作ることについて承認をいただいています。
 
-> 本プロジェクトは [Flect](https://github.com/Ko7ayuki/Flect)（作者: Konayukiw）の Linux 版フォーク募集に応じ、作者の承認を得て進める再実装です。本家のコードの移植ではなく、発想と機能構成を参考に Linux 向けに新規に実装します。
+GNOMEのファイルマネージャー（Nautilus）の右クリックメニューから使えます。CLIとしても単体で動くので、ターミナルから変換だけ実行することもできます。
 
-## 状態
+## できること
 
-準備フェーズ（設計中）。本格着手は 2026 年 12 月下旬の予定。
+- 画像の形式変換、リサイズ、回転、圧縮、背景の透明化、ICO作成、EXIF確認、OCR
+- テキストの改行コードや文字コードの変換、JSONの整形、CSV/XML/HTML/Markdownへの変換
+- アーカイブの圧縮と展開
+- PDFの結合、分割、テキスト抽出、画像からのPDF作成
+- フォルダーの中身の確認、重複ファイルの検出、一括リネーム
 
-- 設計メモ: [DESIGN.md](DESIGN.md)
-- 第一対象: GNOME / Nautilus
-- 初版の方針: Python で実装して公開し、後からエンジンの要所を Rust へ移植する
+変換しても元のファイルはそのまま残ります。結果は別名の新しいファイルとして出てきます。削除が絡む操作は、最初は確認だけ（dry-run）で、明示したときだけ実行されます。
 
-## 構成（予定）
+## インストール
 
-- `engine/` — 変換処理の本体（CLI としても単体で動く層）
-- `nautilus-extension/` — Nautilus の右クリックメニュー統合
+Releaseからwheelを取ってきて入れるのが楽です。
 
-## 終了コード（エンジン CLI）
+```sh
+sha256sum -c SHA256SUMS
+uv venv --offline --system-site-packages --python /usr/bin/python3 .venv
+uv pip install --offline --no-deps --python .venv/bin/python flect_linux-0.1.0-py3-none-any.whl
+.venv/bin/flect-engine --help
+```
 
-`flect-engine <command> ...` の終了コードは以下のとおり。詳細は [CLI_SPEC.md](CLI_SPEC.md) §2.2。
+Nautilusの右クリックメニューを使う場合は、`python3-nautilus`などのシステムパッケージも必要です。詳しくは[nautilus-extension/README.md](nautilus-extension/README.md)を見てください。
 
-| コード | 意味 |
-|---|---|
-| 0 | 成功 |
-| 1 | 変換失敗（入力が処理できない、変換内容の制約違反、ファイル I/O 失敗、外部ツールの非ゼロ終了） |
-| 2 | 入力エラー（サブコマンド無し、必須引数不足、不正な値・未知フラグ） |
-| 3 | 環境不足（外部ツール不在: `ffmpeg` / `ffprobe` / `tesseract` / `rsvg-convert` / `7z`） |
+## 注意点
 
-エラーは `error: <message>` の形式で **stderr** に 1 行出力する（コード 2 は argparse の既定出力）。
+- 出力先は元ファイルと同じフォルダーです
+- 動画変換にはffmpeg、OCRにはtesseract、SVG変換にはrsvg-convert、PDF操作にはpypdfが必要です。足りないものがあるときは、エラーで何が足りないか出ます
+- まだ初版なので、足りない機能や使いにくいところはあると思います。気づいたらIssueで教えてもらえると助かります
+
+## 構成
+
+- `engine/` — 変換処理の本体。CLIもここです
+- `nautilus-extension/` — Nautilusの右クリックメニュー統合
+- 設計メモは[DESIGN.md](DESIGN.md)、CLIの仕様は[CLI_SPEC.md](CLI_SPEC.md)にあります
 
 ## ライセンス
 
-Apache License 2.0（全文は [LICENSE](LICENSE)）。本家 Flect と同じライセンスです。
+Apache License 2.0（全文は[LICENSE](LICENSE)）。本家Flectと同じライセンスです。
